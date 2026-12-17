@@ -1,45 +1,40 @@
-<!DOCTYPE html>
-<html>
-   <head>
-       <!-- specify the title -->
-      <title>Coding Hive: Handwriting Sample</title>
-      <!-- link to the compressed version of jquery.js -->
-      <script src="http://ajax.googleapis.com/ajax/libs/jquery/1.9.0/jquery.min.js"></script>
-      <!-- link to the js file -->
-       <script src="scripts.js"></script>
-       <!-- link to the style sheet -->
-      <link rel = "stylesheet" type = "text/css" href = "style.css" />
-   </head>
-   <body>
-       <!-- add a header with text Coding Hive: Read handwritten image -->
-      <h1>Coding Hive: Read handwritten image</h1>
-      <!-- Add the instruction Enter the URL to an image of handwritten text,
-        then click the Read image buttons [NOTE: bold the Read Image]-->
-      Enter the URL to an image of handwritten text, then click
-      the <strong>Read image</strong> button.
-      <!-- start with a new line -->
-      <br><br>
-      <!-- build a input box and a button, "Read image", to take the url. Add the text message "Image to read:" beside the input box-->
-      <!-- You can have a default value in the text box if you like -->
-      <!-- link the button to the function processImage() -->
-      Image to read:
-      <input type="text" id="inputImage"
-         value="https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Cursive_Writing_on_Notebook_paper.jpg/800px-Cursive_Writing_on_Notebook_paper.jpg" />
-      <button onclick="processImage()">Read image</button>
-      <!-- start with a new line -->
-      <br><br>
-      <!-- Show the response and source image as two columns of a table side by side -->
-      <div id="wrapper">
-          <!-- display the response in the text area -->
-         <div id="jsonOutput">
-            Response:
-            <textarea id="responseTextArea"></textarea>
-         </div>
-         <!-- display the image -->
-         <div id="imageDiv">
-            Source image:
-            <img id="sourceImage" width="400"/>
-         </div>
-      </div>
-   </body>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Coding Hive | Reading handwriting</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="scripts.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Coding Hive · Reading handwriting</h1>
+      <p>Try the example to see how a recognition response becomes text.
+        The example uses two sample lines and sends no requests.</p>
+      <button type="button" id="example">Try example</button>
+      <section id="wrapper">
+        <div>
+          <label for="responseTextArea">Recognized lines</label>
+          <textarea id="responseTextArea" rows="8" readonly></textarea>
+          <p id="status" role="status"></p>
+        </div>
+        <div>
+          <p>Example response</p>
+          <pre id="sample"></pre>
+          <img id="sourceImage" alt="Submitted handwriting" referrerpolicy="no-referrer" hidden>
+        </div>
+      </section>
+      <details>
+        <summary>Read an image through a configured server</summary>
+        <p>This requires a separate same-origin recognition proxy. It shares the URL
+          with an external provider and may incur charges. Use public images only.</p>
+        <form id="read-form">
+          <label for="inputImage">Public HTTPS image URL</label>
+          <input type="url" id="inputImage" required placeholder="https://example.org/handwriting.jpg">
+          <button type="submit">Read image</button>
+        </form>
+      </details>
+    </main>
+  </body>
 </html>

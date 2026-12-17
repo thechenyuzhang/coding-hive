@@ -1,33 +1,53 @@
-html {
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    font-family: 'Dosis', sans-serif;
-    line-height: 1.6;
-    color: #666;
-    background: #F6F6F6;
+body {
+  margin: 0;
+  color: #263149;
+  background: #faf9ff;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+main {
+  max-width: 54rem;
+  margin: auto;
+  padding: 1.5rem;
 }
 h1 {
-    text-align: center;
-    padding: 1.5rem 2.5rem;
-    background-image: linear-gradient(120deg, #fbc2eb 0%, #a6c1ee 100%);
-    margin: 0 0 2rem 0;
-    font-size: 1.5rem;
-    color: white;
+  padding: 1.5rem;
+  background: linear-gradient(120deg, #fbc2eb, #a6c1ee);
+  border-radius: .5rem;
+  font-size: clamp(1.3rem, 4vw, 2rem);
 }
 #wrapper {
-    width:1020px;
-    display:table;
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  margin: 1.5rem 0;
 }
-#jsonOutput {
-    width:600px;
-    display:table-cell;
+label, #wrapper p {
+  display: block;
+  margin: 0 0 .5rem;
 }
-#responseTextArea {
-    width:580px;
-    height:400px;
-    font-size: 17px;
+textarea, input, pre {
+  width: 100%;
+  box-sizing: border-box;
+  padding: .7rem;
+  border: 1px solid #878da3;
+  border-radius: .4rem;
+  background: white;
+  margin: 0 0 .75rem;
+  font: inherit;
 }
-#imageDiv {
-    width:420px;
-    display:table-cell;
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: .89rem/1.4 monospace;
 }
+button {
+  padding: .55rem 1rem;
+  border: none;
+  border-radius: .4rem;
+  color: white;
+  background: #493777;
+  font: inherit;
+}
+button:disabled { opacity: .6; }
+button, summary { cursor: pointer; }
+img { max-width: 100%; }

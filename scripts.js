@@ -1,127 +1,85 @@
-// define a function here
-// API documentation : https://goo.gl/pHifCY
+"use strict";
 
-function processImage() {
-
-    // specify the subscriptionKey and uriBase
-    // TODO: Replace <Subscription Key> with your valid subscription key.
-    const subscriptionKey = "<Subscription Key>";
-
-    // TODO: Replace the regin to your region of subscription key
-    const uriBase =
-        "https://southcentralus.api.cognitive.microsoft.com/vision/v2.0/recognizeText";
-
-    // Request parameter. aka Define the query
-    const params = {
-        "mode": "Handwritten",
-    };
-
-    // Get the URL from the text box and assign it to the value of the sourceImage
-    var sourceImageUrl = document.getElementById("inputImage").value;
-    document.querySelector("#sourceImage").src = sourceImageUrl;
-
-    // Overall
-    // We need to have two REST API calls [application program interface (API)]
-    // One to submit the image for processing aka "POST" request
-    // the other to retrieve the text found in the image "PULL" request
-    
-    // First
-    // Make the first REST API call to submit the image for processing.
-    // $ sign is an alias for jQuery in js
-    // AJAX is a technique to do an XMLHttpRequest (out of band Http request)
-    // from a web page to the server and send/retrieve data
-    $.ajax(
-        // Create an object to describe the AJAX request
-        {
-        // specify the url
-        // NOTE: In a URL, the query starts with a question mark - the question mark is used as a separator, and is not part of the query string.
-        url: uriBase + "?" + $.param(params),
-
-        // specify the request headers
-        // The jqXHR (jQuery XMLHttpRequest) replaces the browser native XMLHttpRequest object.
-        beforeSend: function(jqXHR){
-            jqXHR.setRequestHeader("Content-Type","application/json"); // Media type of the body sent to the API.
-            jqXHR.setRequestHeader("Ocp-Apim-Subscription-Key", subscriptionKey);
-        },
-
-        // specify the request type
-        type: "POST",
-
-        // Request body, url of the image that we sent to the API for processing
-        data: '{"url": ' + '"' + sourceImageUrl + '"}',
-        }
-    )
-    
-    // handles the callbacks of the request
-    .done(function(data, textStatus, jqXHR) {
-        // Show progress. Display the temporary values
-        $("#responseTextArea").val("Handwritten text submitted. " +
-            "Waiting 10 seconds to retrieve the recognized text.");
-
-        // Note: The response may not be immediately available. Handwriting
-        // recognition is an asynchronous operation that can take a variable
-        // amount of time depending on the length of the text you want to
-        // recognize. You may need to wait or retry the GET operation.
-        
-        // Wait ten seconds before making the second REST API call.
-        // otherwise, you won't get the result
-        setTimeout(function () {
-
-            // "Operation-Location" in the response contains the URL to retrieve the recognized text.
-            var operationLocation = jqXHR.getResponseHeader("Operation-Location");
-
-            // Make the second REST API call and get the response.
-            $.ajax({
-                url: operationLocation,
-
-                // Request headers.
-                beforeSend: function(jqXHR){
-                    jqXHR.setRequestHeader("Content-Type","application/json");
-                    jqXHR.setRequestHeader(
-                        "Ocp-Apim-Subscription-Key", subscriptionKey);
-                },
-
-                type: "GET",
-            })
-            
-            // handles the callbacks of the request
-            .done(function(data) {
-                // data is a JS object passed in to this function
-                // Show formatted JSON on webpage.
-                const listOfObj = data.recognitionResult.lines;  // each object corresponding to a line in the image
-                const numberOfLines = listOfObj.length;
-                var myString = "";
-                const seperator = "\n";
-                for (var i = 0; i < numberOfLines; i++) {
-                    myString += (listOfObj[i].text += seperator)
-                }
-                // $("#responseTextArea").val(JSON.stringify(data, null, 2)); // uncomment this line to show the return of JSON
-                $("#responseTextArea").val(myString);
-            })
-
-            // handles the callbacks of the request
-            .fail(function(jqXHR, textStatus, errorThrown) {
-                // Display error message.
-                var errorString = (errorThrown === "") ? "Error. " :
-                    errorThrown + " (" + jqXHR.status + "): ";
-                errorString += (jqXHR.responseText === "") ? "" :
-                    (jQuery.parseJSON(jqXHR.responseText).message) ?
-                        jQuery.parseJSON(jqXHR.responseText).message :
-                        jQuery.parseJSON(jqXHR.responseText).error.message;
-                alert(errorString);
-            });
-        }, 10000); // this is waiting 10 sec
-    })
-    
-    // handles the callbacks of the request
-    .fail(function(jqXHR, textStatus, errorThrown) {
-        // Display error message.
-        var errorString = (errorThrown === "") ? "Error. " :
-            errorThrown + " (" + jqXHR.status + "): ";
-        errorString += (jqXHR.responseText === "") ? "" :
-            (jQuery.parseJSON(jqXHR.responseText).message) ?
-                jQuery.parseJSON(jqXHR.responseText).message :
-                jQuery.parseJSON(jqXHR.responseText).error.message;
-        alert(errorString);
-    });
+const sample = {
+  status: "Succeeded",
+  recognitionResult: { lines: [{ text: "Coding Hive" }, { text: "February 23, 2019" }] },
 };
+
+function recognizedLines(response) {
+  const lines = response?.recognitionResult?.lines;
+  if (!Array.isArray(lines) || lines.some((line) => typeof line?.text !== "string")) {
+    throw new Error("Missing recognition data.");
+  }
+  return lines.map((line) => line.text).join("\n");
+}
+
+async function readImage(input, origin, request, pause) {
+  const image = new URL(input);
+  if (image.protocol !== "https:" || image.username || image.password) {
+    throw new Error("Use a public HTTPS image URL without credentials.");
+  }
+  // The proxy handles provider authentication and rewrites Operation-Location.
+  const response = await request("/api/handwriting?mode=Handwritten", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url: image.href }),
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error("Could not submit the image. Check the proxy setup.");
+  const location = response.headers.get("Operation-Location");
+  if (!location) throw new Error("The proxy omitted the operation URL.");
+  const operation = new URL(location, origin);
+  if (operation.origin !== origin || !operation.pathname.startsWith("/api/handwriting/")) {
+    throw new Error("Unexpected operation URL.");
+  }
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await pause(1000);
+    const poll = await request(operation.href, { redirect: "error" });
+    if (!poll.ok) throw new Error("Could not retrieve the result.");
+    const result = await poll.json();
+    const status = result.status?.toLowerCase();
+    if (status === "running" || status === "notstarted") continue;
+    if (status === "failed") throw new Error("Recognition failed.");
+    return recognizedLines(result);
+  }
+  throw new Error("Recognition is still pending after ten checks.");
+}
+
+if (typeof module !== "undefined") module.exports = { recognizedLines, readImage };
+
+if (typeof document !== "undefined") {
+  const form = document.getElementById("read-form");
+  const example = document.getElementById("example");
+  const output = document.getElementById("responseTextArea");
+  const status = document.getElementById("status");
+  const source = document.getElementById("sourceImage");
+  document.getElementById("sample").textContent = JSON.stringify(sample, null, 2);
+
+  example.addEventListener("click", () => {
+    source.hidden = true;
+    output.value = recognizedLines(sample);
+    status.textContent = "Example complete. No image was submitted.";
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector("button");
+    if (submit.disabled) return;
+    const input = document.getElementById("inputImage").value.trim();
+    submit.disabled = example.disabled = true;
+    source.hidden = true;
+    output.value = "";
+    status.textContent = "Waiting for recognition…";
+    try {
+      output.value = await readImage(input, window.location.origin, fetch,
+        (ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+      source.src = input;
+      source.hidden = false;
+      status.textContent = output.value ? "Recognition complete." : "No text found.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      submit.disabled = example.disabled = false;
+    }
+  });
+}
